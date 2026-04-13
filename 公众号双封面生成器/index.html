@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实验舱公众号双封面生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #fff;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 25px;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .preview-panel {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .cover-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .cover-tab {
+            flex: 1;
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .cover-tab:hover {
+            background: #f8f9fa;
+        }
+
+        .cover-tab.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input[type="text"],
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .form-group input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .color-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .color-input-group input[type="text"] {
+            flex: 1;
+        }
+
+        .font-size-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .font-size-control input[type="range"] {
+            flex: 1;
+        }
+
+        .font-size-control span {
+            min-width: 50px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .position-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .position-btn {
+            padding: 8px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+        }
+
+        .position-btn:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .position-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .decoration-position-btn {
+            padding: 8px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+        }
+
+        .decoration-position-btn:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .decoration-position-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .preset-templates {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .preset-template {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .preset-template:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .preset-template.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .canvas-container {
+            position: relative;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .canvas-grid {
+            display: grid;
+            grid-template-columns: 383px 900px;
+            gap: 0;
+            background: #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .canvas-section {
+            background: white;
+            position: relative;
+        }
+
+        .canvas-section-label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            z-index: 10;
+        }
+
+        #cardCanvas {
+            display: block;
+        }
+
+        #mainCanvas {
+            display: block;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            margin-right: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .upload-area p {
+            margin: 5px 0;
+            color: #666;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .text-background-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .text-background-option {
+            padding: 8px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .text-background-option:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .text-background-option.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .text-shadow-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .text-shadow-option {
+            padding: 8px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .text-shadow-option:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .text-shadow-option.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .decoration-shapes {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .decoration-shape {
+            padding: 10px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .decoration-shape:hover {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .decoration-shape.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .image-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .image-info img {
+            width: 60px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .image-info .info {
+            flex: 1;
+        }
+
+        .image-info .info p {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        .image-info .info .name {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .image-info .info .size {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .remove-image {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .remove-image:hover {
+            background: #c82333;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .control-panel {
+                max-height: none;
+            }
+
+            .canvas-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 实验舱公众号双封面生成器</h1>
+            <p>轻松创建 1283×383 双封面（左侧 1:1 卡片 + 右侧标准封面）</p>
+        </div>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <!-- 公共背景设置 -->
+                <div class="section-title">📷 背景设置（共用）</div>
+                
+                <div class="form-group">
+                    <label>背景类型</label>
+                    <select id="bgType">
+                        <option value="gradient">渐变背景</option>
+                        <option value="solid">纯色背景</option>
+                        <option value="image">图片背景</option>
+                    </select>
+                </div>
+
+                <div id="gradientControls">
+                    <div class="form-group">
+                        <label>渐变起始色</label>
+                        <div class="color-input-group">
+                            <input type="color" id="gradientStart" value="#2E7D32">
+                            <input type="text" id="gradientStartText" value="#2E7D32">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>渐变结束色</label>
+                        <div class="color-input-group">
+                            <input type="color" id="gradientEnd" value="#66BB6A">
+                            <input type="text" id="gradientEndText" value="#66BB6A">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>渐变方向</label>
+                        <select id="gradientDirection">
+                            <option value="0">水平</option>
+                            <option value="45">45度</option>
+                            <option value="90">垂直</option>
+                            <option value="135">135度</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="solidControls" class="hidden">
+                    <div class="form-group">
+                        <label>背景颜色</label>
+                        <div class="color-input-group">
+                            <input type="color" id="solidColor" value="#4CAF50">
+                            <input type="text" id="solidColorText" value="#4CAF50">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="imageControls" class="hidden">
+                    <div class="upload-area" id="uploadBg">
+                        <p>📷 点击上传背景图片</p>
+                        <p style="font-size: 0.8rem; margin-top: 5px;">支持 JPG、PNG、GIF、WebP 格式</p>
+                        <p style="font-size: 0.8rem; margin-top: 5px; color: #667eea;">或拖拽图片到此处</p>
+                    </div>
+                    <input type="file" id="bgImageInput" accept="image/*" class="hidden">
+                    
+                    <div id="uploadedImageInfo" class="hidden" style="margin-top: 15px; padding: 15px; background: #f5f5f5; border-radius: 8px;">
+                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                            <img id="uploadedImagePreview" style="width: 60px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;">
+                            <div style="flex: 1;">
+                                <p id="uploadedImageName" style="font-size: 0.85rem; color: #333; font-weight: 500; margin: 0;"></p>
+                                <p id="uploadedImageSize" style="font-size: 0.75rem; color: #666; margin: 0;"></p>
+                            </div>
+                            <button id="removeImageBtn" style="background: #ff4757; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">删除</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label>图片位置调整</label>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">X位置</label>
+                                <input type="range" id="imageX" min="0" max="100" value="50" style="width: 100%;">
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">Y位置</label>
+                                <input type="range" id="imageY" min="0" max="100" value="50" style="width: 100%;">
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">缩放</label>
+                                <input type="range" id="imageScale" min="50" max="200" value="100" style="width: 100%;">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>图片亮度</label>
+                        <div class="font-size-control">
+                            <input type="range" id="imageBrightness" min="0" max="200" value="100">
+                            <span id="imageBrightnessValue">100%</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>图片对比度</label>
+                        <div class="font-size-control">
+                            <input type="range" id="imageContrast" min="0" max="200" value="100">
+                            <span id="imageContrastValue">100%</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>图片模糊度</label>
+                        <div class="font-size-control">
+                            <input type="range" id="imageBlur" min="0" max="20" value="0">
+                            <span id="imageBlurValue">0px</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 封面文字设置标签页 -->
+                <div class="cover-tabs">
+                    <div class="cover-tab active" data-tab="card">🎯 卡片文字</div>
+                    <div class="cover-tab" data-tab="main">📰 主封面文字</div>
+                </div>
+
+                <!-- 卡片文字设置 -->
+                <div id="cardTab" class="tab-content active">
+                    <div class="form-group">
+                        <label>卡片主标题</label>
+                        <input type="text" id="cardMainTitle" value="卡片标题">
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片副标题</label>
+                        <input type="text" id="cardSubTitle" value="">
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片文字颜色</label>
+                        <div class="color-input-group">
+                            <input type="color" id="cardTextColor" value="#ffffff">
+                            <input type="text" id="cardTextColorText" value="#ffffff">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片标题大小</label>
+                        <div class="font-size-control">
+                            <input type="range" id="cardTitleSize" min="20" max="80" value="48">
+                            <span id="cardTitleSizeValue">48</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片副标题大小</label>
+                        <div class="font-size-control">
+                            <input type="range" id="cardSubTitleSize" min="12" max="40" value="20">
+                            <span id="cardSubTitleSizeValue">20</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片文字位置</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">X位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="cardTextPositionX" min="0" max="100" value="50">
+                                    <span id="cardTextPositionXValue">50%</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">Y位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="cardTextPositionY" min="0" max="100" value="50">
+                                    <span id="cardTextPositionYValue">50%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片文字阴影</label>
+                        <div class="text-shadow-options">
+                            <div class="text-shadow-option active" data-shadow="none">无</div>
+                            <div class="text-shadow-option" data-shadow="medium">中等</div>
+                            <div class="text-shadow-option" data-shadow="strong">强烈</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片文字背景</label>
+                        <div class="text-background-options">
+                            <div class="text-background-option" data-background="none">无</div>
+                            <div class="text-background-option active" data-background="light">浅色</div>
+                            <div class="text-background-option" data-background="dark">深色</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>卡片文字背景位置调整</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">X位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="cardTextBackgroundX" min="-50" max="50" value="0">
+                                    <span id="cardTextBackgroundXValue">0</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">Y位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="cardTextBackgroundY" min="-50" max="50" value="0">
+                                    <span id="cardTextBackgroundYValue">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>背景装饰文字</label>
+                        <input type="text" id="cardBgText" placeholder="输入装饰文字（如：通知、喜报）" value="">
+                    </div>
+
+                    <div class="form-group">
+                        <label>装饰文字透明度</label>
+                        <div class="font-size-control">
+                            <input type="range" id="cardBgTextOpacity" min="0" max="100" value="20">
+                            <span id="cardBgTextOpacityValue">20%</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>装饰文字大小</label>
+                        <div class="font-size-control">
+                            <input type="range" id="cardBgTextSize" min="50" max="200" value="120">
+                            <span id="cardBgTextSizeValue">120%</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>装饰文字位置</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">X位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="cardBgTextX" min="0" max="100" value="50">
+                                    <span id="cardBgTextXValue">50%</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">Y位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="cardBgTextY" min="0" max="100" value="50">
+                                    <span id="cardBgTextYValue">50%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主封面文字设置 -->
+                <div id="mainTab" class="tab-content">
+                    <div class="form-group">
+                        <label>主封面主标题</label>
+                        <input type="text" id="mainMainTitle" value="公众号封面">
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面副标题</label>
+                        <input type="text" id="mainSubTitle" value="">
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面文字颜色</label>
+                        <div class="color-input-group">
+                            <input type="color" id="mainTextColor" value="#ffffff">
+                            <input type="text" id="mainTextColorText" value="#ffffff">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面标题大小</label>
+                        <div class="font-size-control">
+                            <input type="range" id="mainTitleSize" min="20" max="80" value="56">
+                            <span id="mainTitleSizeValue">56</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面副标题大小</label>
+                        <div class="font-size-control">
+                            <input type="range" id="mainSubTitleSize" min="12" max="40" value="24">
+                            <span id="mainSubTitleSizeValue">24</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面文字位置</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">X位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="mainTextPositionX" min="0" max="100" value="50">
+                                    <span id="mainTextPositionXValue">50%</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">Y位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="mainTextPositionY" min="0" max="100" value="50">
+                                    <span id="mainTextPositionYValue">50%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面文字阴影</label>
+                        <div class="text-shadow-options">
+                            <div class="text-shadow-option active" data-shadow="none">无</div>
+                            <div class="text-shadow-option" data-shadow="medium">中等</div>
+                            <div class="text-shadow-option" data-shadow="strong">强烈</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面文字背景</label>
+                        <div class="text-background-options">
+                            <div class="text-background-option" data-background="none">无</div>
+                            <div class="text-background-option active" data-background="light">浅色</div>
+                            <div class="text-background-option" data-background="dark">深色</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>主封面文字背景位置调整</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">X位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="mainTextBackgroundX" min="-50" max="50" value="0">
+                                    <span id="mainTextBackgroundXValue">0</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">Y位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="mainTextBackgroundY" min="-50" max="50" value="0">
+                                    <span id="mainTextBackgroundYValue">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>背景装饰文字</label>
+                        <input type="text" id="mainBgText" placeholder="输入装饰文字（如：通知、喜报）" value="">
+                    </div>
+
+                    <div class="form-group">
+                        <label>装饰文字透明度</label>
+                        <div class="font-size-control">
+                            <input type="range" id="mainBgTextOpacity" min="0" max="100" value="20">
+                            <span id="mainBgTextOpacityValue">20%</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>装饰文字大小</label>
+                        <div class="font-size-control">
+                            <input type="range" id="mainBgTextSize" min="50" max="200" value="120">
+                            <span id="mainBgTextSizeValue">120%</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>装饰文字位置</label>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">X位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="mainBgTextX" min="0" max="100" value="50">
+                                    <span id="mainBgTextXValue">50%</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; color: #666;">Y位置</label>
+                                <div class="font-size-control">
+                                    <input type="range" id="mainBgTextY" min="0" max="100" value="50">
+                                    <span id="mainBgTextYValue">50%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>预设模板</label>
+                    <div class="preset-templates">
+                        <div class="preset-template active" data-template="gradient1">渐变模板1</div>
+                        <div class="preset-template" data-template="gradient2">渐变模板2</div>
+                        <div class="preset-template" data-template="solid1">纯色模板1</div>
+                        <div class="preset-template" data-template="solid2">纯色模板2</div>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-secondary" onclick="resetState()">重置</button>
+                    <button class="btn btn-primary" onclick="downloadCover()">⬇️ 下载双封面</button>
+                </div>
+
+                <div class="btn-group" style="margin-top: 15px;">
+                    <button class="btn btn-primary" onclick="downloadCard()">⬇️ 仅下载卡片</button>
+                    <button class="btn btn-primary" onclick="downloadMainCover()">⬇️ 仅下载主封面</button>
+                </div>
+            </div>
+
+            <div class="preview-panel">
+                <div class="canvas-container">
+                    <div class="canvas-grid">
+                        <div class="canvas-section">
+                            <div class="canvas-section-label">1:1 卡片 (383×383)</div>
+                            <canvas id="cardCanvas" width="383" height="383"></canvas>
+                        </div>
+                        <div class="canvas-section">
+                            <div class="canvas-section-label">主封面 (900×383)</div>
+                            <canvas id="mainCanvas" width="900" height="383"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="downloadCover()">⬇️ 下载双封面</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取Canvas和上下文
+        const cardCanvas = document.getElementById('cardCanvas');
+        const cardCtx = cardCanvas.getContext('2d');
+        const mainCanvas = document.getElementById('mainCanvas');
+        const mainCtx = mainCanvas.getContext('2d');
+
+        // 状态管理
+        let state = {
+            // 背景设置（共用）
+            bgType: 'gradient',
+            gradientStart: '#2E7D32',
+            gradientEnd: '#66BB6A',
+            gradientDirection: 135,
+            solidColor: '#4CAF50',
+            bgImage: null,
+            imageX: 50,
+            imageY: 50,
+            imageScale: 100,
+            imageBrightness: 100,
+            imageContrast: 100,
+            imageBlur: 0,
+            
+            // 卡片文字设置
+            cardMainTitle: '卡片标题',
+            cardSubTitle: '',
+            cardTextColor: '#ffffff',
+            cardTitleSize: 48,
+            cardSubTitleSize: 20,
+            cardTextPosition: { x: 50, y: 50 },
+            cardTextShadow: 'none',
+            cardTextBackground: 'light',
+            cardTextBackgroundPosition: { x: 0, y: 0 },
+            cardBgText: '',
+            cardBgTextOpacity: 0.2,
+            cardBgTextSize: 1.2,
+            cardBgTextPosition: { x: 50, y: 50 },
+            
+            // 主封面文字设置
+            mainMainTitle: '公众号封面',
+            mainSubTitle: '',
+            mainTextColor: '#ffffff',
+            mainTitleSize: 56,
+            mainSubTitleSize: 24,
+            mainTextPosition: { x: 50, y: 50 },
+            mainTextShadow: 'none',
+            mainTextBackground: 'light',
+            mainTextBackgroundPosition: { x: 0, y: 0 },
+            mainBgText: '',
+            mainBgTextOpacity: 0.2,
+            mainBgTextSize: 1.2,
+            mainBgTextPosition: { x: 50, y: 50 }
+        };
+
+        // 绑定事件
+        function bindEvents() {
+            // 标签页切换
+            document.querySelectorAll('.cover-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.cover-tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                    
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab + 'Tab').classList.add('active');
+                });
+            });
+
+            // 背景类型切换
+            document.getElementById('bgType').addEventListener('change', function() {
+                state.bgType = this.value;
+                toggleBgControls();
+                draw();
+            });
+
+            // 渐变背景控制
+            document.getElementById('gradientStart').addEventListener('input', function() {
+                state.gradientStart = this.value;
+                document.getElementById('gradientStartText').value = this.value;
+                draw();
+            });
+
+            document.getElementById('gradientStartText').addEventListener('input', function() {
+                state.gradientStart = this.value;
+                document.getElementById('gradientStart').value = this.value;
+                draw();
+            });
+
+            document.getElementById('gradientEnd').addEventListener('input', function() {
+                state.gradientEnd = this.value;
+                document.getElementById('gradientEndText').value = this.value;
+                draw();
+            });
+
+            document.getElementById('gradientEndText').addEventListener('input', function() {
+                state.gradientEnd = this.value;
+                document.getElementById('gradientEnd').value = this.value;
+                draw();
+            });
+
+            document.getElementById('gradientDirection').addEventListener('change', function() {
+                state.gradientDirection = parseInt(this.value);
+                draw();
+            });
+
+            // 纯色背景控制
+            document.getElementById('solidColor').addEventListener('input', function() {
+                state.solidColor = this.value;
+                document.getElementById('solidColorText').value = this.value;
+                draw();
+            });
+
+            document.getElementById('solidColorText').addEventListener('input', function() {
+                state.solidColor = this.value;
+                document.getElementById('solidColor').value = this.value;
+                draw();
+            });
+
+            // 图片上传
+            document.getElementById('uploadBg').addEventListener('click', function() {
+                document.getElementById('bgImageInput').click();
+            });
+
+            // 拖拽上传功能
+            const uploadArea = document.getElementById('uploadBg');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, function() {
+                    uploadArea.style.background = '#e8f4ff';
+                    uploadArea.style.borderColor = '#667eea';
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, function() {
+                    uploadArea.style.background = '#fff';
+                    uploadArea.style.borderColor = '#ccc';
+                }, false);
+            });
+
+            uploadArea.addEventListener('drop', function(e) {
+                const files = e.dataTransfer.files;
+                if (files && files[0]) {
+                    handleFile(files[0]);
+                }
+            }, false);
+
+            document.getElementById('bgImageInput').addEventListener('change', function(e) {
+                if (e.target.files && e.target.files[0]) {
+                    handleFile(e.target.files[0]);
+                }
+            });
+
+            function handleFile(file) {
+                if (!file.type.startsWith('image/')) {
+                    alert('请选择图片文件！');
+                    return;
+                }
+                
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('图片大小不能超过10MB！');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        state.bgImage = img;
+                        showImageInfo(file, event.target.result);
+                        draw();
+                    };
+                    img.onerror = function() {
+                        alert('图片加载失败，请重试！');
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            // 删除图片按钮
+            document.getElementById('removeImageBtn').addEventListener('click', function() {
+                state.bgImage = null;
+                document.getElementById('bgImageInput').value = '';
+                hideImageInfo();
+                draw();
+            });
+
+            // 图片位置和缩放控制
+            document.getElementById('imageX').addEventListener('input', function() {
+                state.imageX = parseInt(this.value);
+                draw();
+            });
+
+            document.getElementById('imageY').addEventListener('input', function() {
+                state.imageY = parseInt(this.value);
+                draw();
+            });
+
+            document.getElementById('imageScale').addEventListener('input', function() {
+                state.imageScale = parseInt(this.value);
+                draw();
+            });
+
+            // 图片处理控制
+            document.getElementById('imageBrightness').addEventListener('input', function() {
+                state.imageBrightness = parseInt(this.value);
+                document.getElementById('imageBrightnessValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('imageContrast').addEventListener('input', function() {
+                state.imageContrast = parseInt(this.value);
+                document.getElementById('imageContrastValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('imageBlur').addEventListener('input', function() {
+                state.imageBlur = parseInt(this.value);
+                document.getElementById('imageBlurValue').textContent = this.value + 'px';
+                draw();
+            });
+
+            // 卡片文字控制
+            document.getElementById('cardMainTitle').addEventListener('input', function() {
+                state.cardMainTitle = this.value;
+                draw();
+            });
+
+            document.getElementById('cardSubTitle').addEventListener('input', function() {
+                state.cardSubTitle = this.value;
+                draw();
+            });
+
+            document.getElementById('cardTextColor').addEventListener('input', function() {
+                state.cardTextColor = this.value;
+                document.getElementById('cardTextColorText').value = this.value;
+                draw();
+            });
+
+            document.getElementById('cardTextColorText').addEventListener('input', function() {
+                state.cardTextColor = this.value;
+                document.getElementById('cardTextColor').value = this.value;
+                draw();
+            });
+
+            document.getElementById('cardTitleSize').addEventListener('input', function() {
+                state.cardTitleSize = parseInt(this.value);
+                document.getElementById('cardTitleSizeValue').textContent = this.value;
+                draw();
+            });
+
+            document.getElementById('cardSubTitleSize').addEventListener('input', function() {
+                state.cardSubTitleSize = parseInt(this.value);
+                document.getElementById('cardSubTitleSizeValue').textContent = this.value;
+                draw();
+            });
+
+            // 卡片文字位置
+            document.getElementById('cardTextPositionX').addEventListener('input', function() {
+                state.cardTextPosition.x = parseInt(this.value);
+                document.getElementById('cardTextPositionXValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('cardTextPositionY').addEventListener('input', function() {
+                state.cardTextPosition.y = parseInt(this.value);
+                document.getElementById('cardTextPositionYValue').textContent = this.value + '%';
+                draw();
+            });
+
+            // 卡片文字阴影
+            document.querySelectorAll('#cardTab .text-shadow-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('#cardTab .text-shadow-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    state.cardTextShadow = this.dataset.shadow;
+                    draw();
+                });
+            });
+
+            // 卡片文字背景
+            document.querySelectorAll('#cardTab .text-background-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('#cardTab .text-background-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    state.cardTextBackground = this.dataset.background;
+                    draw();
+                });
+            });
+
+            // 卡片文字背景位置调整
+            document.getElementById('cardTextBackgroundX').addEventListener('input', function() {
+                state.cardTextBackgroundPosition.x = parseInt(this.value);
+                document.getElementById('cardTextBackgroundXValue').textContent = this.value;
+                draw();
+            });
+
+            document.getElementById('cardTextBackgroundY').addEventListener('input', function() {
+                state.cardTextBackgroundPosition.y = parseInt(this.value);
+                document.getElementById('cardTextBackgroundYValue').textContent = this.value;
+                draw();
+            });
+
+            // 卡片背景装饰文字
+            document.getElementById('cardBgText').addEventListener('input', function() {
+                state.cardBgText = this.value;
+                draw();
+            });
+
+            document.getElementById('cardBgTextOpacity').addEventListener('input', function() {
+                state.cardBgTextOpacity = parseInt(this.value) / 100;
+                document.getElementById('cardBgTextOpacityValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('cardBgTextSize').addEventListener('input', function() {
+                state.cardBgTextSize = parseInt(this.value) / 100;
+                document.getElementById('cardBgTextSizeValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('cardBgTextX').addEventListener('input', function() {
+                state.cardBgTextPosition.x = parseInt(this.value);
+                document.getElementById('cardBgTextXValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('cardBgTextY').addEventListener('input', function() {
+                state.cardBgTextPosition.y = parseInt(this.value);
+                document.getElementById('cardBgTextYValue').textContent = this.value + '%';
+                draw();
+            });
+
+            // 主封面背景装饰文字
+            document.getElementById('mainBgText').addEventListener('input', function() {
+                state.mainBgText = this.value;
+                draw();
+            });
+
+            document.getElementById('mainBgTextOpacity').addEventListener('input', function() {
+                state.mainBgTextOpacity = parseInt(this.value) / 100;
+                document.getElementById('mainBgTextOpacityValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('mainBgTextSize').addEventListener('input', function() {
+                state.mainBgTextSize = parseInt(this.value) / 100;
+                document.getElementById('mainBgTextSizeValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('mainBgTextX').addEventListener('input', function() {
+                state.mainBgTextPosition.x = parseInt(this.value);
+                document.getElementById('mainBgTextXValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('mainBgTextY').addEventListener('input', function() {
+                state.mainBgTextPosition.y = parseInt(this.value);
+                document.getElementById('mainBgTextYValue').textContent = this.value + '%';
+                draw();
+            });
+
+            // 主封面文字控制
+            document.getElementById('mainMainTitle').addEventListener('input', function() {
+                state.mainMainTitle = this.value;
+                draw();
+            });
+
+            document.getElementById('mainSubTitle').addEventListener('input', function() {
+                state.mainSubTitle = this.value;
+                draw();
+            });
+
+            document.getElementById('mainTextColor').addEventListener('input', function() {
+                state.mainTextColor = this.value;
+                document.getElementById('mainTextColorText').value = this.value;
+                draw();
+            });
+
+            document.getElementById('mainTextColorText').addEventListener('input', function() {
+                state.mainTextColor = this.value;
+                document.getElementById('mainTextColor').value = this.value;
+                draw();
+            });
+
+            document.getElementById('mainTitleSize').addEventListener('input', function() {
+                state.mainTitleSize = parseInt(this.value);
+                document.getElementById('mainTitleSizeValue').textContent = this.value;
+                draw();
+            });
+
+            document.getElementById('mainSubTitleSize').addEventListener('input', function() {
+                state.mainSubTitleSize = parseInt(this.value);
+                document.getElementById('mainSubTitleSizeValue').textContent = this.value;
+                draw();
+            });
+
+            // 主封面文字位置
+            document.getElementById('mainTextPositionX').addEventListener('input', function() {
+                state.mainTextPosition.x = parseInt(this.value);
+                document.getElementById('mainTextPositionXValue').textContent = this.value + '%';
+                draw();
+            });
+
+            document.getElementById('mainTextPositionY').addEventListener('input', function() {
+                state.mainTextPosition.y = parseInt(this.value);
+                document.getElementById('mainTextPositionYValue').textContent = this.value + '%';
+                draw();
+            });
+
+            // 主封面文字阴影
+            document.querySelectorAll('#mainTab .text-shadow-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('#mainTab .text-shadow-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    state.mainTextShadow = this.dataset.shadow;
+                    draw();
+                });
+            });
+
+            // 主封面文字背景
+            document.querySelectorAll('#mainTab .text-background-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('#mainTab .text-background-option').forEach(o => o.classList.remove('active'));
+                    this.classList.add('active');
+                    state.mainTextBackground = this.dataset.background;
+                    draw();
+                });
+            });
+
+            // 主封面文字背景位置调整
+            document.getElementById('mainTextBackgroundX').addEventListener('input', function() {
+                state.mainTextBackgroundPosition.x = parseInt(this.value);
+                document.getElementById('mainTextBackgroundXValue').textContent = this.value;
+                draw();
+            });
+
+            document.getElementById('mainTextBackgroundY').addEventListener('input', function() {
+                state.mainTextBackgroundPosition.y = parseInt(this.value);
+                document.getElementById('mainTextBackgroundYValue').textContent = this.value;
+                draw();
+            });
+
+            // 预设模板
+            document.querySelectorAll('.preset-template').forEach(template => {
+                template.addEventListener('click', function() {
+                    document.querySelectorAll('.preset-template').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const templateType = this.dataset.template;
+                    applyPresetTemplate(templateType);
+                });
+            });
+        }
+
+        // 切换背景控制
+        function toggleBgControls() {
+            document.getElementById('gradientControls').classList.add('hidden');
+            document.getElementById('solidControls').classList.add('hidden');
+            document.getElementById('imageControls').classList.add('hidden');
+            
+            if (state.bgType === 'gradient') {
+                document.getElementById('gradientControls').classList.remove('hidden');
+            } else if (state.bgType === 'solid') {
+                document.getElementById('solidControls').classList.remove('hidden');
+            } else if (state.bgType === 'image') {
+                document.getElementById('imageControls').classList.remove('hidden');
+            }
+        }
+
+        // 应用预设模板
+        function applyPresetTemplate(templateType) {
+            switch(templateType) {
+                case 'gradient1':
+                    state.bgType = 'gradient';
+                    state.gradientStart = '#2E7D32';
+                    state.gradientEnd = '#66BB6A';
+                    state.gradientDirection = 135;
+                    state.cardTextColor = '#ffffff';
+                    state.mainTextColor = '#ffffff';
+                    break;
+                case 'gradient2':
+                    state.bgType = 'gradient';
+                    state.gradientStart = '#43A047';
+                    state.gradientEnd = '#81C784';
+                    state.gradientDirection = 45;
+                    state.cardTextColor = '#ffffff';
+                    state.mainTextColor = '#ffffff';
+                    break;
+                case 'solid1':
+                    state.bgType = 'solid';
+                    state.solidColor = '#4CAF50';
+                    state.cardTextColor = '#ffffff';
+                    state.mainTextColor = '#ffffff';
+                    break;
+                case 'solid2':
+                    state.bgType = 'solid';
+                    state.solidColor = '#2E7D32';
+                    state.cardTextColor = '#ffffff';
+                    state.mainTextColor = '#ffffff';
+                    break;
+            }
+            
+            // 更新UI
+            document.getElementById('bgType').value = state.bgType;
+            document.getElementById('gradientStart').value = state.gradientStart;
+            document.getElementById('gradientStartText').value = state.gradientStart;
+            document.getElementById('gradientEnd').value = state.gradientEnd;
+            document.getElementById('gradientEndText').value = state.gradientEnd;
+            document.getElementById('gradientDirection').value = state.gradientDirection;
+            document.getElementById('solidColor').value = state.solidColor;
+            document.getElementById('solidColorText').value = state.solidColor;
+            document.getElementById('cardTextColor').value = state.cardTextColor;
+            document.getElementById('cardTextColorText').value = state.cardTextColor;
+            document.getElementById('mainTextColor').value = state.mainTextColor;
+            document.getElementById('mainTextColorText').value = state.mainTextColor;
+            
+            toggleBgControls();
+            draw();
+        }
+
+        // 显示图片信息
+        function showImageInfo(file, previewUrl) {
+            const infoDiv = document.getElementById('uploadedImageInfo');
+            const previewImg = document.getElementById('uploadedImagePreview');
+            const nameSpan = document.getElementById('uploadedImageName');
+            const sizeSpan = document.getElementById('uploadedImageSize');
+            
+            previewImg.src = previewUrl;
+            nameSpan.textContent = file.name;
+            sizeSpan.textContent = formatFileSize(file.size);
+            
+            infoDiv.classList.remove('hidden');
+        }
+
+        // 隐藏图片信息
+        function hideImageInfo() {
+            document.getElementById('uploadedImageInfo').classList.add('hidden');
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // 绘制封面
+        function draw() {
+            drawCard();
+            drawMain();
+        }
+
+        // 绘制卡片
+        function drawCard() {
+            const canvas = cardCanvas;
+            const ctx = cardCtx;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制背景
+            drawBackground(canvas, ctx);
+
+            // 绘制背景装饰文字
+            if (state.cardBgText) {
+                drawBgText(canvas, ctx, state.cardBgText, state.cardBgTextOpacity, state.cardBgTextSize, state.cardBgTextPosition, state.cardTextColor);
+            }
+
+            // 绘制文字
+            drawText(canvas, ctx, {
+                mainTitle: state.cardMainTitle,
+                subTitle: state.cardSubTitle,
+                textColor: state.cardTextColor,
+                titleSize: state.cardTitleSize,
+                subTitleSize: state.cardSubTitleSize,
+                textPosition: state.cardTextPosition,
+                textBackground: state.cardTextBackground,
+                textShadow: state.cardTextShadow
+            });
+        }
+
+        // 绘制背景装饰文字
+        function drawBgText(canvas, ctx, text, opacity, size, position, textColor) {
+            ctx.save();
+            
+            const x = canvas.width * (position.x / 100);
+            const y = canvas.height * (position.y / 100);
+            const fontSize = canvas.width * 0.15 * size;
+            
+            ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = textColor;
+            ctx.globalAlpha = opacity;
+            ctx.fillText(text, x, y);
+            
+            ctx.restore();
+        }
+
+        // 绘制主封面
+        function drawMain() {
+            const canvas = mainCanvas;
+            const ctx = mainCtx;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制背景
+            drawBackground(canvas, ctx);
+
+            // 绘制背景装饰文字
+            if (state.mainBgText) {
+                drawBgText(canvas, ctx, state.mainBgText, state.mainBgTextOpacity, state.mainBgTextSize, state.mainBgTextPosition, state.mainTextColor);
+            }
+
+            // 绘制文字
+            drawText(canvas, ctx, {
+                mainTitle: state.mainMainTitle,
+                subTitle: state.mainSubTitle,
+                textColor: state.mainTextColor,
+                titleSize: state.mainTitleSize,
+                subTitleSize: state.mainSubTitleSize,
+                textPosition: state.mainTextPosition,
+                textBackground: state.mainTextBackground,
+                textShadow: state.mainTextShadow
+            });
+        }
+
+        // 绘制背景
+        function drawBackground(canvas, ctx) {
+            if (state.bgType === 'gradient') {
+                const angle = state.gradientDirection * Math.PI / 180;
+                const x1 = canvas.width / 2 - Math.cos(angle) * canvas.width / 2;
+                const y1 = canvas.height / 2 - Math.sin(angle) * canvas.height / 2;
+                const x2 = canvas.width / 2 + Math.cos(angle) * canvas.width / 2;
+                const y2 = canvas.height / 2 + Math.sin(angle) * canvas.height / 2;
+                
+                const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
+                gradient.addColorStop(0, state.gradientStart);
+                gradient.addColorStop(1, state.gradientEnd);
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else if (state.bgType === 'solid') {
+                ctx.fillStyle = state.solidColor;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else if (state.bgType === 'image' && state.bgImage) {
+                ctx.save();
+                
+                // 应用图片滤镜
+                ctx.filter = `brightness(${state.imageBrightness}%) contrast(${state.imageContrast}%) blur(${state.imageBlur}px)`;
+                
+                // 计算图片缩放
+                const baseScale = Math.max(canvas.width / state.bgImage.width, canvas.height / state.bgImage.height);
+                const finalScale = baseScale * (state.imageScale / 100);
+                
+                // 计算图片尺寸
+                const imgWidth = state.bgImage.width * finalScale;
+                const imgHeight = state.bgImage.height * finalScale;
+                
+                // 计算图片位置（基于百分比）
+                const x = (canvas.width - imgWidth) * (state.imageX / 100);
+                const y = (canvas.height - imgHeight) * (state.imageY / 100);
+                
+                ctx.drawImage(state.bgImage, x, y, imgWidth, imgHeight);
+                
+                ctx.restore();
+            } else {
+                // 添加默认背景，确保画布不会是白色
+                ctx.fillStyle = state.solidColor;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // 绘制文字
+        function drawText(canvas, ctx, textConfig) {
+            ctx.save();
+            
+            const { mainTitle, subTitle, textColor, titleSize, subTitleSize, textPosition, textBackground, textShadow } = textConfig;
+            
+            // 计算文字位置（使用百分比）
+            const x = canvas.width * (textPosition.x / 100);
+            const y = canvas.height * (textPosition.y / 100);
+            
+            // 应用文字阴影
+            switch(textShadow) {
+                case 'none':
+                    break;
+                case 'medium':
+                    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                    ctx.shadowBlur = 15;
+                    ctx.shadowOffsetX = 3;
+                    ctx.shadowOffsetY = 3;
+                    break;
+                case 'strong':
+                    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                    ctx.shadowBlur = 25;
+                    ctx.shadowOffsetX = 5;
+                    ctx.shadowOffsetY = 5;
+                    break;
+            }
+            
+            // 绘制主标题
+            ctx.font = `bold ${titleSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // 计算文字宽度
+            const titleWidth = ctx.measureText(mainTitle).width;
+            const subTitleWidth = subTitle ? ctx.measureText(subTitle).width : 0;
+            const maxWidth = Math.max(titleWidth, subTitleWidth);
+            
+            // 计算文字总高度
+            const totalTextHeight = titleSize + (subTitle ? subTitleSize + 20 : 0);
+            
+            // 绘制文字背景（围绕文字并居中）
+            if (textBackground !== 'none') {
+                const backgroundPadding = 25;
+                const backgroundWidth = maxWidth + backgroundPadding * 2;
+                const backgroundHeight = totalTextHeight + backgroundPadding * 2;
+                
+                // 计算背景位置（确保背景在文字正下方居中）
+                let backgroundX = x - backgroundWidth / 2;
+                let backgroundY = y - backgroundHeight / 2;
+                
+                // 应用背景位置偏移量
+                const isCard = canvas === cardCanvas;
+                const backgroundPosition = isCard ? state.cardTextBackgroundPosition : state.mainTextBackgroundPosition;
+                backgroundX += backgroundPosition.x;
+                backgroundY += backgroundPosition.y;
+                
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = textBackground === 'light' ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.5)';
+                ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                ctx.shadowBlur = 10;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+                
+                // 绘制圆角矩形背景
+                const cornerRadius = 12;
+                ctx.beginPath();
+                ctx.moveTo(backgroundX + cornerRadius, backgroundY);
+                ctx.lineTo(backgroundX + backgroundWidth - cornerRadius, backgroundY);
+                ctx.quadraticCurveTo(backgroundX + backgroundWidth, backgroundY, backgroundX + backgroundWidth, backgroundY + cornerRadius);
+                ctx.lineTo(backgroundX + backgroundWidth, backgroundY + backgroundHeight - cornerRadius);
+                ctx.quadraticCurveTo(backgroundX + backgroundWidth, backgroundY + backgroundHeight, backgroundX + backgroundWidth - cornerRadius, backgroundY + backgroundHeight);
+                ctx.lineTo(backgroundX + cornerRadius, backgroundY + backgroundHeight);
+                ctx.quadraticCurveTo(backgroundX, backgroundY + backgroundHeight, backgroundX, backgroundY + backgroundHeight - cornerRadius);
+                ctx.lineTo(backgroundX, backgroundY + cornerRadius);
+                ctx.quadraticCurveTo(backgroundX, backgroundY, backgroundX + cornerRadius, backgroundY);
+                ctx.closePath();
+                ctx.fill();
+                
+                // 重置阴影
+                ctx.shadowBlur = 0;
+                
+                // 重新应用文字阴影
+                switch(textShadow) {
+                    case 'none':
+                        break;
+                    case 'medium':
+                        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                        ctx.shadowBlur = 15;
+                        ctx.shadowOffsetX = 3;
+                        ctx.shadowOffsetY = 3;
+                        break;
+                    case 'strong':
+                        ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                        ctx.shadowBlur = 25;
+                        ctx.shadowOffsetX = 5;
+                        ctx.shadowOffsetY = 5;
+                        break;
+                }
+            }
+            
+            // 绘制文字
+            ctx.fillStyle = textColor;
+            ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+            ctx.lineWidth = 2;
+            ctx.strokeText(mainTitle, x, y);
+            ctx.fillText(mainTitle, x, y);
+            
+            // 绘制副标题
+            if (subTitle) {
+                ctx.font = `${subTitleSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+                ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+                ctx.lineWidth = 1.5;
+                const subTitleY = y + titleSize / 2 + subTitleSize / 2 + 20;
+                ctx.strokeText(subTitle, x, subTitleY);
+                ctx.fillText(subTitle, x, subTitleY);
+            }
+            
+            ctx.restore();
+        }
+
+        // 创建双封面合成图
+        function createCombinedCanvas() {
+            const combinedCanvas = document.createElement('canvas');
+            combinedCanvas.width = 1283;
+            combinedCanvas.height = 383;
+            const combinedCtx = combinedCanvas.getContext('2d');
+            
+            // 绘制卡片部分
+            combinedCtx.drawImage(cardCanvas, 0, 0);
+            
+            // 绘制主封面部分
+            combinedCtx.drawImage(mainCanvas, 383, 0);
+            
+            return combinedCanvas;
+        }
+
+        // 下载双封面
+        function downloadCover() {
+            const combinedCanvas = createCombinedCanvas();
+            const link = document.createElement('a');
+            link.download = '实验舱公众号双封面_' + new Date().getTime() + '.png';
+            link.href = combinedCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 下载卡片
+        function downloadCard() {
+            const link = document.createElement('a');
+            link.download = '实验舱公众号卡片_' + new Date().getTime() + '.png';
+            link.href = cardCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 下载主封面
+        function downloadMainCover() {
+            const link = document.createElement('a');
+            link.download = '实验舱公众号主封面_' + new Date().getTime() + '.png';
+            link.href = mainCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 重置状态
+        function resetState() {
+            state = {
+                // 背景设置（共用）
+                bgType: 'gradient',
+                gradientStart: '#2E7D32',
+                gradientEnd: '#66BB6A',
+                gradientDirection: 135,
+                solidColor: '#4CAF50',
+                bgImage: null,
+                imageX: 50,
+                imageY: 50,
+                imageScale: 100,
+                imageBrightness: 100,
+                imageContrast: 100,
+                imageBlur: 0,
+                
+                // 卡片文字设置
+            cardMainTitle: '卡片标题',
+            cardSubTitle: '',
+            cardTextColor: '#ffffff',
+            cardTitleSize: 48,
+            cardSubTitleSize: 20,
+            cardTextPosition: { x: 50, y: 50 },
+            cardTextShadow: 'none',
+            cardTextBackground: 'light',
+            cardTextBackgroundPosition: { x: 0, y: 0 },
+            cardBgText: '',
+            cardBgTextOpacity: 0.2,
+            cardBgTextSize: 1.2,
+            cardBgTextPosition: { x: 50, y: 50 },
+            
+            // 主封面文字设置
+            mainMainTitle: '公众号封面',
+            mainSubTitle: '',
+            mainTextColor: '#ffffff',
+            mainTitleSize: 56,
+            mainSubTitleSize: 24,
+            mainTextPosition: { x: 50, y: 50 },
+            mainTextShadow: 'none',
+            mainTextBackground: 'light',
+            mainTextBackgroundPosition: { x: 0, y: 0 }
+            };
+
+            // 重置UI
+            document.getElementById('bgType').value = 'gradient';
+            document.getElementById('gradientStart').value = '#2E7D32';
+            document.getElementById('gradientStartText').value = '#2E7D32';
+            document.getElementById('gradientEnd').value = '#66BB6A';
+            document.getElementById('gradientEndText').value = '#66BB6A';
+            document.getElementById('gradientDirection').value = '135';
+            document.getElementById('solidColor').value = '#4CAF50';
+            document.getElementById('solidColorText').value = '#4CAF50';
+            document.getElementById('bgImageInput').value = '';
+            hideImageInfo();
+            document.getElementById('imageX').value = 50;
+            document.getElementById('imageY').value = 50;
+            document.getElementById('imageScale').value = 100;
+            document.getElementById('imageBrightness').value = 100;
+            document.getElementById('imageBrightnessValue').textContent = '100%';
+            document.getElementById('imageContrast').value = 100;
+            document.getElementById('imageContrastValue').textContent = '100%';
+            document.getElementById('imageBlur').value = 0;
+            document.getElementById('imageBlurValue').textContent = '0px';
+            
+            // 重置卡片文字
+            document.getElementById('cardMainTitle').value = '卡片标题';
+            document.getElementById('cardSubTitle').value = '';
+            document.getElementById('cardTextColor').value = '#ffffff';
+            document.getElementById('cardTextColorText').value = '#ffffff';
+            document.getElementById('cardTitleSize').value = 48;
+            document.getElementById('cardTitleSizeValue').textContent = '48';
+            document.getElementById('cardSubTitleSize').value = 20;
+            document.getElementById('cardSubTitleSizeValue').textContent = '20';
+            
+            // 重置主封面文字
+            document.getElementById('mainMainTitle').value = '公众号封面';
+            document.getElementById('mainSubTitle').value = '';
+            document.getElementById('mainTextColor').value = '#ffffff';
+            document.getElementById('mainTextColorText').value = '#ffffff';
+            document.getElementById('mainTitleSize').value = 56;
+            document.getElementById('mainTitleSizeValue').textContent = '56';
+            document.getElementById('mainSubTitleSize').value = 24;
+            document.getElementById('mainSubTitleSizeValue').textContent = '24';
+            
+            // 重置预设模板
+            document.querySelectorAll('.preset-template').forEach(t => t.classList.remove('active'));
+            document.querySelector('.preset-template[data-template="gradient1"]').classList.add('active');
+            
+            // 重置文字位置
+            // 重置文字背景位置
+            document.getElementById('cardTextBackgroundX').value = 0;
+            document.getElementById('cardTextBackgroundXValue').textContent = '0';
+            document.getElementById('cardTextBackgroundY').value = 0;
+            document.getElementById('cardTextBackgroundYValue').textContent = '0';
+            document.getElementById('mainTextBackgroundX').value = 0;
+            document.getElementById('mainTextBackgroundXValue').textContent = '0';
+            document.getElementById('mainTextBackgroundY').value = 0;
+            document.getElementById('mainTextBackgroundYValue').textContent = '0';
+            
+            // 重置文字背景
+            document.querySelectorAll('#cardTab .text-background-option').forEach(o => o.classList.remove('active'));
+            document.querySelector('#cardTab .text-background-option[data-background="light"]').classList.add('active');
+            document.querySelectorAll('#mainTab .text-background-option').forEach(o => o.classList.remove('active'));
+            document.querySelector('#mainTab .text-background-option[data-background="light"]').classList.add('active');
+            
+            // 重置文字阴影
+            document.querySelectorAll('#cardTab .text-shadow-option').forEach(o => o.classList.remove('active'));
+            document.querySelector('#cardTab .text-shadow-option[data-shadow="none"]').classList.add('active');
+            document.querySelectorAll('#mainTab .text-shadow-option').forEach(o => o.classList.remove('active'));
+            document.querySelector('#mainTab .text-shadow-option[data-shadow="none"]').classList.add('active');
+            
+            // 重置文字位置
+            document.getElementById('cardTextPositionX').value = 50;
+            document.getElementById('cardTextPositionXValue').textContent = '50%';
+            document.getElementById('cardTextPositionY').value = 50;
+            document.getElementById('cardTextPositionYValue').textContent = '50%';
+            document.getElementById('mainTextPositionX').value = 50;
+            document.getElementById('mainTextPositionXValue').textContent = '50%';
+            document.getElementById('mainTextPositionY').value = 50;
+            document.getElementById('mainTextPositionYValue').textContent = '50%';
+            
+            // 重置卡片背景装饰文字
+            document.getElementById('cardBgText').value = '';
+            document.getElementById('cardBgTextOpacity').value = 20;
+            document.getElementById('cardBgTextOpacityValue').textContent = '20%';
+            document.getElementById('cardBgTextSize').value = 120;
+            document.getElementById('cardBgTextSizeValue').textContent = '120%';
+            document.getElementById('cardBgTextX').value = 50;
+            document.getElementById('cardBgTextXValue').textContent = '50%';
+            document.getElementById('cardBgTextY').value = 50;
+            document.getElementById('cardBgTextYValue').textContent = '50%';
+            
+            // 重置主封面背景装饰文字
+            document.getElementById('mainBgText').value = '';
+            document.getElementById('mainBgTextOpacity').value = 20;
+            document.getElementById('mainBgTextOpacityValue').textContent = '20%';
+            document.getElementById('mainBgTextSize').value = 120;
+            document.getElementById('mainBgTextSizeValue').textContent = '120%';
+            document.getElementById('mainBgTextX').value = 50;
+            document.getElementById('mainBgTextXValue').textContent = '50%';
+            document.getElementById('mainBgTextY').value = 50;
+            document.getElementById('mainBgTextYValue').textContent = '50%';
+            
+            toggleBgControls();
+            draw();
+        }
+
+        // 初始化
+        function init() {
+            bindEvents();
+            toggleBgControls();
+            draw();
+        }
+
+        // 启动应用
+        init();
+    </script>
+</body>
+</html>
